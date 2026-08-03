@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AU Jobs Dashboard — Platform-wise Job Counts</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  color-scheme: light;
+  --bg:#f9f9f7;--surface:#fcfcfb;--border:#e1e0d9;
+  --text:#0b0b0b;--muted:#52514e;--faint:#898781;--accent:#2a78d6;
+  --bar-bg:#e1e0d9;
+}
+@media(prefers-color-scheme:dark){:root:where(:not([data-theme="light"])){
+  color-scheme: dark;
+  --bg:#0d0d0d;--surface:#1a1a19;--border:#2c2c2a;
+  --text:#ffffff;--muted:#c3c2b7;--faint:#898781;--accent:#3987e5;
+  --bar-bg:#383835;
+}}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --bg:#0d0d0d;--surface:#1a1a19;--border:#2c2c2a;
+  --text:#ffffff;--muted:#c3c2b7;--faint:#898781;--accent:#3987e5;
+  --bar-bg:#383835;
+}
+body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
+  background:var(--bg);color:var(--text);font-size:14px;min-height:100vh}
+.hdr{background:var(--accent);color:#fff;padding:16px 24px;display:flex;
+  align-items:center;gap:12px;position:sticky;top:0;z-index:100;
+  box-shadow:0 2px 10px rgba(0,0,0,.2)}
+.hdr h1{font-size:17px;font-weight:700;letter-spacing:-.3px}
+.hdr small{font-size:12px;opacity:.8;margin-left:auto}
+.tabs{background:var(--surface);border-bottom:1px solid var(--border);
+  padding:0 24px;display:flex;gap:4px;flex-wrap:wrap;position:sticky;top:56px;z-index:99;overflow-x:auto}
+.tab{font-size:13px;font-weight:700;color:var(--muted);cursor:pointer;user-select:none;
+  padding:11px 16px;border-bottom:2px solid transparent;white-space:nowrap;transition:all .15s}
+.tab:hover{color:var(--accent)}
+.tab.active{color:var(--tab-color, var(--accent));border-bottom-color:var(--tab-color, var(--accent))}
+.wrap{padding:24px;max-width:980px;margin:0 auto}
+.platform-section{margin-bottom:44px;scroll-margin-top:110px;--p-color:var(--p-color-light)}
+@media(prefers-color-scheme:dark){:root:where(:not([data-theme="light"])) .platform-section{--p-color:var(--p-color-dark)}}
+:root[data-theme="dark"] .platform-section{--p-color:var(--p-color-dark)}
+.platform-hdr{display:flex;align-items:baseline;gap:12px;margin-bottom:4px;padding-bottom:10px;
+  border-bottom:2px solid var(--p-color)}
+.platform-hdr .dot{width:12px;height:12px;border-radius:50%;background:var(--p-color)}
+.platform-hdr h2{font-size:19px;font-weight:800}
+.platform-hdr .ptotal{margin-left:auto;font-size:20px;font-weight:800;color:var(--p-color);font-variant-numeric:tabular-nums}
+.platform-sub{font-size:12px;color:var(--faint);margin-bottom:16px}
+.cat-block{margin-bottom:18px}
+.cat-title{font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--muted);
+  text-transform:uppercase;margin-bottom:7px;padding-left:2px}
+.tbl-wrap{width:100%;overflow-x:auto;border:1px solid var(--border);border-radius:10px}
+table{width:100%;border-collapse:collapse;background:var(--surface)}
+thead th{padding:8px 14px;font-size:11px;font-weight:700;color:var(--muted);
+  text-transform:uppercase;letter-spacing:.4px;background:var(--bg);
+  border-bottom:1px solid var(--border);text-align:left;white-space:nowrap}
+tbody tr{border-bottom:1px solid var(--border)}
+tbody tr:last-child{border-bottom:none}
+td{padding:8px 14px;vertical-align:middle}
+.rank{font-size:12px;font-weight:700;color:var(--faint);width:26px;text-align:center}
+.place{font-weight:700;font-size:13px;white-space:nowrap}
+.place small{font-weight:400;font-size:11px;color:var(--faint);margin-left:5px}
+.total-cell{display:flex;align-items:center;gap:8px;min-width:160px}
+.total-num{font-size:13px;font-weight:800;min-width:40px;text-align:right;font-variant-numeric:tabular-nums}
+.bw{flex:1;height:6px;background:var(--bar-bg);border-radius:3px;overflow:hidden;min-width:50px}
+.bf{height:100%;border-radius:3px}
+.note{font-size:11px;color:var(--faint);margin-top:8px;line-height:1.6}
+.zero{color:var(--faint);font-weight:400}
+/* ── OVERALL DONUT CHARTS ── */
+.ov-sec{margin-bottom:28px}
+.ov-hdr{display:flex;align-items:baseline;gap:12px;margin-bottom:4px;padding-bottom:10px;border-bottom:2px solid #6b5ce7}
+.ov-hdr .dot{width:12px;height:12px;border-radius:50%;background:#6b5ce7;flex-shrink:0;align-self:center}
+.ov-hdr h2{font-size:19px;font-weight:800}
+.ov-hdr .ptotal{margin-left:auto;font-size:20px;font-weight:800;color:#6b5ce7;font-variant-numeric:tabular-nums}
+.ov-sub{font-size:12px;color:var(--faint);margin-bottom:14px}
+.ov-state-key{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;padding:10px 14px;background:var(--surface);border:1px solid var(--border);border-radius:8px}
+.ovsk-item{display:flex;align-items:center;gap:5px}
+.ovsk-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.ovsk-lbl{font-size:11px;font-weight:700;color:var(--muted)}
+.ov-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(258px,1fr));gap:14px}
+.ov-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px 16px 14px;display:flex;flex-direction:column;gap:12px;transition:border-color .2s}
+.ov-card:hover{border-color:var(--muted)}
+.ov-chart-top{display:flex;flex-direction:column;align-items:center}
+.ov-donut-wrap{position:relative;width:160px;height:160px}
+.ov-donut-wrap svg{width:100%;height:100%;display:block}
+.ov-center{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none}
+.ov-cnum{font-size:24px;font-weight:900;color:var(--text);line-height:1;font-variant-numeric:tabular-nums}
+.ov-clbl{font-size:10px;color:var(--muted);letter-spacing:.07em;text-transform:uppercase;margin-top:2px}
+.ov-cst{font-size:12px;font-weight:700;margin-top:2px;display:none}
+.ov-name{font-size:14px;font-weight:800;text-align:center;color:var(--text);margin-top:9px}
+.ov-legend{display:flex;flex-direction:column;gap:5px}
+.ov-leg-row{display:flex;align-items:center;gap:6px;cursor:pointer;border-radius:5px;padding:3px 5px;margin:-3px -5px;transition:background .15s}
+.ov-leg-row:hover{background:var(--bg)}
+.ov-leg-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.ov-leg-st{font-size:11px;font-weight:700;color:var(--muted);width:28px;flex-shrink:0}
+.ov-leg-track{flex:1;height:4px;background:var(--bar-bg);border-radius:2px;overflow:hidden}
+.ov-leg-fill{height:100%;border-radius:2px;transition:width .3s}
+.ov-leg-n{font-size:11px;font-weight:800;color:var(--text);min-width:32px;text-align:right;font-variant-numeric:tabular-nums}
+.ov-leg-pct{font-size:10px;color:var(--muted);min-width:30px;text-align:right}
+.ov-traf{padding-top:10px;border-top:1px solid var(--border)}
+.ov-traf-hdr{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);margin-bottom:6px}
+.ov-traf-row{display:flex;align-items:center;gap:7px;padding:3px 0;border-bottom:1px solid var(--border)}
+.ov-traf-row:last-child{border-bottom:none}
+.ov-traf-rank{font-size:11px;font-weight:700;color:var(--faint);width:14px;text-align:center;flex-shrink:0}
+.ov-traf-dom{font-size:11px;font-weight:700;color:var(--accent);text-decoration:none;flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.ov-traf-dom:hover{text-decoration:underline}
+.ov-traf-n{font-size:11px;font-weight:800;color:var(--text);min-width:40px;text-align:right;font-variant-numeric:tabular-nums;flex-shrink:0}
+/* ── OVERALL NEW TWO-COLUMN LAYOUT ── */
+.ov-grid-new{display:flex;flex-direction:column;gap:14px}
+.ov-card-new{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;transition:border-color .2s}
+.ov-card-new:hover{border-color:var(--muted)}
+.ov-card-header{padding:12px 20px;background:var(--accent);color:#fff;font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.ov-card-body{padding:22px 20px;display:flex;gap:32px;align-items:flex-start;flex-wrap:wrap}
+.ov-left-col{display:flex;flex-direction:column;align-items:center;flex-shrink:0}
+.ov-right-col{flex:1;min-width:260px;display:flex;flex-direction:column}
+.ov-sect-title{font-size:17px;font-weight:800;color:var(--text);margin-bottom:14px;text-align:center}
+.ov-donut-outer{position:relative;display:inline-block}.ov-platform-table{width:100%;border-collapse:collapse;border:2px solid #7B9EE0}
+.ov-platform-table th{background:#C2D3F8;color:#0D1E4A;font-size:13px;font-weight:800;padding:11px 16px;text-align:center}
+.ov-platform-table td{padding:10px 16px;font-size:13px;font-weight:700;text-align:center;border:1px solid #C2D3F8;color:var(--text)}
+.ov-platform-table tbody tr:hover{background:rgba(194,211,248,.12)}
+.ov-plat-link{color:var(--text);text-decoration:none;font-weight:700}
+.ov-plat-link:hover{color:var(--accent);text-decoration:underline}
+@media(prefers-color-scheme:dark){:root:where(:not([data-theme="light"])) .ov-platform-table th{background:#1F3566;color:#C8D8F8}
+:root:where(:not([data-theme="light"])) .ov-platform-table{border-color:#2E4A7A}
+:root:where(:not([data-theme="light"])) .ov-platform-table td{border-color:#1F3566}}
+:root[data-theme="dark"] .ov-platform-table th{background:#1F3566;color:#C8D8F8}
+:root[data-theme="dark"] .ov-platform-table{border-color:#2E4A7A}
+:root[data-theme="dark"] .ov-platform-table td{border-color:#1F3566}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="#fff" stroke-width="2">
+    <path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+  </svg>
+  <h1>AU Jobs Dashboard — Platform-wise Job Counts</h1>
+  <small>Top 6 per profession, by platform</small>
+</div>
+<div class="tabs" id="tabs"></div>
+<div class="wrap" id="content"></div>
+
+<script>
+// Platform color slots — fixed categorical order (blue, orange, aqua, yellow, magenta)
+const PLATFORMS = [
+  {
+    key: "Seek", color: "#2a78d6", colorDark: "#3987e5",
+    sub: "Last 30 days · top 6 cities per profession",
+    granularity: "city",
+    data: {
+      "General Practitioner": [{"City":"Melbourne","State":"VIC","Count":245},{"City":"Brisbane","State":"QLD","Count":148},{"City":"Sydney","State":"NSW","Count":141},{"City":"Perth","State":"WA","Count":57},{"City":"Gold Coast","State":"QLD","Count":42},{"City":"Adelaide","State":"SA","Count":42}],
+      "Locum GP": [{"City":"Melbourne","State":"VIC","Count":34},{"City":"Sydney","State":"NSW","Count":34},{"City":"Perth","State":"WA","Count":12},{"City":"Canberra","State":"ACT","Count":11},{"City":"Hobart","State":"TAS","Count":11},{"City":"Geelong","State":"VIC","Count":11}],
+      "Psychologist": [{"City":"Melbourne","State":"VIC","Count":830},{"City":"Sydney","State":"NSW","Count":665},{"City":"Brisbane","State":"QLD","Count":531},{"City":"Perth","State":"WA","Count":349},{"City":"Adelaide","State":"SA","Count":212},{"City":"Wollongong","State":"NSW","Count":125}],
+      "Psychiatrist": [{"City":"Melbourne","State":"VIC","Count":232},{"City":"Sydney","State":"NSW","Count":188},{"City":"Brisbane","State":"QLD","Count":178},{"City":"Perth","State":"WA","Count":110},{"City":"Adelaide","State":"SA","Count":72},{"City":"Wollongong","State":"NSW","Count":53}],
+      "Dentist": [{"City":"Melbourne","State":"VIC","Count":291},{"City":"Sydney","State":"NSW","Count":260},{"City":"Brisbane","State":"QLD","Count":223},{"City":"Perth","State":"WA","Count":183},{"City":"Adelaide","State":"SA","Count":136},{"City":"Gold Coast","State":"QLD","Count":60}],
+      "Physiotherapist": [{"City":"Sydney","State":"NSW","Count":534},{"City":"Melbourne","State":"VIC","Count":489},{"City":"Brisbane","State":"QLD","Count":305},{"City":"Perth","State":"WA","Count":234},{"City":"Adelaide","State":"SA","Count":179},{"City":"Wollongong","State":"NSW","Count":102}],
+      "Occupational Therapist": [{"City":"Sydney","State":"NSW","Count":530},{"City":"Melbourne","State":"VIC","Count":495},{"City":"Brisbane","State":"QLD","Count":340},{"City":"Perth","State":"WA","Count":251},{"City":"Adelaide","State":"SA","Count":200},{"City":"Wollongong","State":"NSW","Count":106}],
+      "Podiatrist": [{"City":"Melbourne","State":"VIC","Count":52},{"City":"Brisbane","State":"QLD","Count":32},{"City":"Sydney","State":"NSW","Count":27},{"City":"Adelaide","State":"SA","Count":13},{"City":"Perth","State":"WA","Count":10},{"City":"Canberra","State":"ACT","Count":10}],
+      "Speech Pathologist": [{"City":"Melbourne","State":"VIC","Count":211},{"City":"Sydney","State":"NSW","Count":202},{"City":"Brisbane","State":"QLD","Count":141},{"City":"Perth","State":"WA","Count":122},{"City":"Adelaide","State":"SA","Count":56},{"City":"Wollongong","State":"NSW","Count":51}]
+    }
+  },
+  {
+    key: "Indeed", color: "#eb6834", colorDark: "#d95926",
+    sub: "Last 14 days, 100km radius · top 6 cities per profession",
+    granularity: "city",
+    data: {
+      "General Practitioner (Metro / Permanent)": [{"City":"Melbourne","State":"VIC","Count":31},{"City":"Geelong","State":"VIC","Count":30},{"City":"Central Coast","State":"NSW","Count":26},{"City":"Wollongong","State":"NSW","Count":23},{"City":"Sydney","State":"NSW","Count":16},{"City":"Brisbane","State":"QLD","Count":13}],
+      "General Practitioner (Locum)": [{"City":"Geelong","State":"VIC","Count":11},{"City":"Melbourne","State":"VIC","Count":10},{"City":"Central Coast","State":"NSW","Count":9},{"City":"Sydney","State":"NSW","Count":9},{"City":"Wollongong","State":"NSW","Count":8},{"City":"Ballarat","State":"VIC","Count":5}],
+      "Psychologist": [{"City":"Brisbane","State":"QLD","Count":29},{"City":"Gold Coast","State":"QLD","Count":28},{"City":"Melbourne","State":"VIC","Count":26},{"City":"Geelong","State":"VIC","Count":26},{"City":"Sydney","State":"NSW","Count":26},{"City":"Wollongong","State":"NSW","Count":26}],
+      "Psychiatrist": [{"City":"Adelaide","State":"SA","Count":4},{"City":"Gold Coast","State":"QLD","Count":4},{"City":"Central Coast","State":"NSW","Count":4},{"City":"Brisbane","State":"QLD","Count":4},{"City":"Sydney","State":"NSW","Count":4},{"City":"Wollongong","State":"NSW","Count":4}],
+      "Dentist": [{"City":"Central Coast","State":"NSW","Count":72},{"City":"Wollongong","State":"NSW","Count":69},{"City":"Sydney","State":"NSW","Count":68},{"City":"Geelong","State":"VIC","Count":42},{"City":"Melbourne","State":"VIC","Count":42},{"City":"Brisbane","State":"QLD","Count":32}],
+      "Physiotherapist": [{"City":"Wollongong","State":"NSW","Count":96},{"City":"Sydney","State":"NSW","Count":96},{"City":"Central Coast","State":"NSW","Count":93},{"City":"Melbourne","State":"VIC","Count":74},{"City":"Brisbane","State":"QLD","Count":30},{"City":"Gold Coast","State":"QLD","Count":28}],
+      "Occupational Therapist": [{"City":"Wollongong","State":"NSW","Count":74},{"City":"Geelong","State":"VIC","Count":71},{"City":"Central Coast","State":"NSW","Count":71},{"City":"Melbourne","State":"VIC","Count":71},{"City":"Sydney","State":"NSW","Count":71},{"City":"Brisbane","State":"QLD","Count":34}],
+      "Podiatrist": [{"City":"Melbourne","State":"VIC","Count":11},{"City":"Geelong","State":"VIC","Count":11},{"City":"Central Coast","State":"NSW","Count":10},{"City":"Sydney","State":"NSW","Count":10},{"City":"Wollongong","State":"NSW","Count":10},{"City":"Newcastle","State":"NSW","Count":7}],
+      "Speech Pathologist": [{"City":"Sydney","State":"NSW","Count":27},{"City":"Central Coast","State":"NSW","Count":24},{"City":"Wollongong","State":"NSW","Count":23},{"City":"Geelong","State":"VIC","Count":22},{"City":"Melbourne","State":"VIC","Count":22},{"City":"Brisbane","State":"QLD","Count":14}]
+    }
+  },
+  {
+    key: "Jobs4Physios", color: "#1baf7a", colorDark: "#199e70",
+    sub: "Current live listings · all states (no city-level filter on this site)",
+    granularity: "state",
+    data: {
+      "Physiotherapist": [{"State":"NSW","Count":19},{"State":"VIC","Count":15},{"State":"QLD","Count":8},{"State":"WA","Count":4},{"State":"SA","Count":3},{"State":"ACT","Count":2},{"State":"NT","Count":1},{"State":"TAS","Count":1}]
+    }
+  },
+  {
+    key: "OTAUS", color: "#eda100", colorDark: "#c98500",
+    sub: "Current live listings · all states (no city-level filter on this site)",
+    granularity: "state",
+    data: {
+      "Occupational Therapist": [{"State":"QLD","Count":8},{"State":"VIC","Count":4},{"State":"NSW","Count":2},{"State":"NT","Count":1},{"State":"ACT","Count":0},{"State":"SA","Count":0},{"State":"TAS","Count":0},{"State":"WA","Count":0}]
+    }
+  },
+  {
+    key: "PsychXchange", color: "#e87ba4", colorDark: "#d55181",
+    sub: "Current live listings · all locations (plus 8 \"Australia Wide\" remote listings not shown below)",
+    granularity: "city",
+    data: {
+      "Psychologist": [{"City":"Melbourne","State":"VIC","Count":19},{"City":"Sydney","State":"NSW","Count":17},{"City":"QLD - Other","State":"QLD","Count":14},{"City":"NSW - Other","State":"NSW","Count":11},{"City":"Brisbane","State":"QLD","Count":9},{"City":"Adelaide","State":"SA","Count":9},{"City":"WA - Other","State":"WA","Count":8},{"City":"ACT","State":"ACT","Count":8},{"City":"VIC - Other","State":"VIC","Count":7},{"City":"Perth","State":"WA","Count":7},{"City":"Hobart","State":"TAS","Count":6},{"City":"Northern Territory","State":"NT","Count":5},{"City":"SA - Other","State":"SA","Count":5},{"City":"TAS - Other","State":"TAS","Count":5}]
+    }
+  }
+];
+
+function fmt(n){ return n.toLocaleString(); }
+
+// ── State colours ────────────────────────────────────────────────────────────
+const SC={NSW:"#2979FF",VIC:"#AA00FF",QLD:"#FF6D00",WA:"#E53935",SA:"#00BFA5",ACT:"#00B0FF",TAS:"#78909C",NT:"#FFD600"};
+
+// ── SERP organic top-5 traffic per profession ─────────────────────────────────
+const SERP_TRAFFIC={
+  "General Practitioner":[
+    {domain:"racgp.org.au",traffic:1542,url:"https://www1.racgp.org.au/recruitgp/home/"},
+    {domain:"seek.com",traffic:364,url:"https://au.seek.com/jobs-in-healthcare-medical/general-practitioners/in-All-Melbourne-VIC"},
+    {domain:"healthworkforce.com.au",traffic:248,url:"https://www.healthworkforce.com.au/jobs/general-practitioner"},
+    {domain:"ruralhealthwest.com.au",traffic:169,url:"https://ruralhealthwest.com.au/vacancies/general-practitioners/"},
+    {domain:"linkedin.com",traffic:126,url:"https://au.linkedin.com/jobs/general-practitioner-jobs-melbourne-vic"}
+  ],
+  "Psychologist":[
+    {domain:"psychxchange.com.au",traffic:1565,url:"https://www.psychxchange.com.au/"},
+    {domain:"psychology.org.au",traffic:877,url:"https://psychology.org.au/careers"},
+    {domain:"seek.com",traffic:802,url:"https://au.seek.com/psychologist-jobs"},
+    {domain:"linkedin.com",traffic:398,url:"https://au.linkedin.com/jobs/psychologist-jobs-melbourne-vic"},
+    {domain:"indeed.com",traffic:395,url:"https://au.indeed.com/q-psychologist-l-melbourne-vic-jobs.html"}
+  ],
+  "Psychiatrist":[
+    {domain:"jobs.wa.gov.au",traffic:130,url:"https://search.jobs.wa.gov.au/index.php?AdvertID=231352"},
+    {domain:"ranzcp.org",traffic:89,url:"https://jobs.ranzcp.org/jobs/"},
+    {domain:"health.vic.gov.au",traffic:80,url:"https://www.health.vic.gov.au/mental-health-workforce/job-opportunities-within-the-mental-health-system"},
+    {domain:"medworld.com",traffic:46,url:"https://medrecruit.medworld.com/doctors/psychiatry-doctor-jobs-australia"},
+    {domain:"indeed.com",traffic:45,url:"https://au.indeed.com/q-psychiatrist-jobs.html"}
+  ],
+  "Dentist":[
+    {domain:"dentalcareers.org.au",traffic:2082,url:"https://dentalcareers.org.au/c-dentist-jobs.html"},
+    {domain:"bupa.com.au",traffic:339,url:"https://careers.bupa.com.au/grow-your-dental-career"},
+    {domain:"dentistjobsaustralia.com.au",traffic:322,url:"https://www.dentistjobsaustralia.com.au/"},
+    {domain:"adansw.com.au",traffic:118,url:"https://www.adansw.com.au/resource/job-board/"},
+    {domain:"linkedin.com",traffic:105,url:"https://au.linkedin.com/jobs/dentist-jobs-sydney-nsw"}
+  ],
+  "Occupational Therapist":[
+    {domain:"otaus.com.au",traffic:1268,url:"https://jobs.otaus.com.au/"},
+    {domain:"seek.com",traffic:1090,url:"https://au.seek.com/occupational-therapist-jobs/in-All-Melbourne-VIC"},
+    {domain:"health.qld.gov.au",traffic:561,url:"https://www.careers.health.qld.gov.au/allied-health-careers/registration-requirements/occupational-therapy"},
+    {domain:"healthworkforce.com.au",traffic:501,url:"https://www.healthworkforce.com.au/jobs/occupational-therapy"},
+    {domain:"ruralhealthwest.com.au",traffic:235,url:"https://ruralhealthwest.com.au/vacancies/occupational-therapists/"}
+  ],
+  "Podiatrist":[
+    {domain:"podiatry.org.au",traffic:197,url:"https://www.podiatry.org.au/classifieds/category/positions-available"},
+    {domain:"seek.com",traffic:151,url:"https://au.seek.com/podiatrist-jobs"},
+    {domain:"healthworkforce.com.au",traffic:134,url:"https://www.healthworkforce.com.au/jobs/podiatry"},
+    {domain:"indeed.com",traffic:119,url:"https://au.indeed.com/q-podiatrist-l-sydney-nsw-jobs.html"},
+    {domain:"podiatrywa.com.au",traffic:39,url:"https://www.podiatrywa.com.au/Positions-Available"}
+  ],
+  "Physiotherapist":[
+    {domain:"indeed.com",traffic:495,url:"https://au.indeed.com/q-physiotherapist-l-perth-wa-jobs.html"},
+    {domain:"seek.com",traffic:420,url:"https://au.seek.com/physiotherapy-jobs/in-All-Adelaide-SA"},
+    {domain:"australian.physio",traffic:400,url:"https://australian.physio/membership/membership-benefits/jobs4physios"},
+    {domain:"linkedin.com",traffic:386,url:"https://au.linkedin.com/jobs/physiotherapist-jobs"},
+    {domain:"healthworkforce.com.au",traffic:205,url:"https://www.healthworkforce.com.au/jobs/physiotherapy"}
+  ],
+  "Speech Pathologist":[
+    {domain:"healthworkforce.com.au",traffic:738,url:"https://www.healthworkforce.com.au/jobs/speech-pathology"},
+    {domain:"careerwebsite.com",traffic:603,url:"https://spa-au.careerwebsite.com/jobs/"},
+    {domain:"seek.com",traffic:500,url:"https://au.seek.com/speech-pathologist-jobs"},
+    {domain:"indeed.com",traffic:366,url:"https://au.indeed.com/q-speech-pathologist-jobs.html"},
+    {domain:"linkedin.com",traffic:253,url:"https://au.linkedin.com/jobs/speech-language-pathologist-jobs"}
+  ]
+};
+
+// ── Build Overall aggregated data from all platforms (state-wise) ─────────────
+function buildOverall(){
+  const normName = n => {
+    let k = n.replace(/\s*\(.*?\)/g,'').trim();
+    // Merge Locum GP into General Practitioner
+    if(k==='Locum GP') k='General Practitioner';
+    return k;
+  };
+  const profMap  = {};
+  PLATFORMS.forEach(p=>{
+    Object.entries(p.data).forEach(([cat,rows])=>{
+      const key = normName(cat);
+      if(!profMap[key]) profMap[key]={};
+      rows.forEach(r=>{
+        const st = r.State || '';
+        if(st) profMap[key][st] = (profMap[key][st]||0) + r.Count;
+      });
+    });
+  });
+  const data={};
+  Object.entries(profMap).sort((a,b)=>{
+    const ta=Object.values(a[1]).reduce((s,v)=>s+v,0);
+    const tb=Object.values(b[1]).reduce((s,v)=>s+v,0);
+    return tb-ta;
+  }).forEach(([cat,stMap])=>{
+    data[cat]=Object.entries(stMap)
+      .map(([st,count])=>({st,count}))
+      .sort((a,b)=>b.count-a.count);
+  });
+  return data;
+}
+
+let active = "Overall";
+
+function buildTabs(){
+  const el = document.getElementById("tabs");
+
+  // Overall tab first
+  const ot = document.createElement("div");
+  ot.className = "tab" + (active==="Overall"?" active":"");
+  ot.style.setProperty("--tab-color","#6b5ce7");
+  ot.textContent = "Overall";
+  ot.onclick = ()=>{
+    active="Overall";
+    document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
+    ot.classList.add("active");
+    render();
+  };
+  el.appendChild(ot);
+
+  PLATFORMS.forEach(p=>{
+    const t = document.createElement("div");
+    t.className = "tab" + (p.key===active ? " active" : "");
+    t.style.setProperty("--tab-color", p.color);
+    t.textContent = p.key;
+    t.onclick = ()=>{
+      active = p.key;
+      document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
+      t.classList.add("active");
+      render();
+    };
+    el.appendChild(t);
+  });
+}
+
+function renderOverall(){
+  const data  = buildOverall();
+  const grand = Object.values(data).reduce((s,rows)=>s+rows.reduce((s2,r)=>s2+r.count,0),0);
+
+  // State colour key
+  let keyHtml=`<div class="ov-state-key">`;
+  Object.entries(SC).forEach(([s,c])=>{
+    keyHtml+=`<div class="ovsk-item"><div class="ovsk-dot" style="background:${c}"></div><div class="ovsk-lbl">${s}</div></div>`;
+  });
+  keyHtml+=`</div>`;
+
+  let cards='';
+  let ci=0;
+
+  Object.entries(data).forEach(([cat,rows])=>{
+    const total=rows.reduce((s,r)=>s+r.count,0);
+    if(!total) return;
+    const cid=`ovc_${ci++}`;
+
+    // ── SVG donut with outer state labels ──────────────────────────────────
+    const S=280,cx=140,cy=140,R=98,IR=60,LR=122;
+    let a=-Math.PI/2,paths='',txtLabels='';
+    rows.forEach(({st,count})=>{
+      if(!count) return;
+      const sw=count/total*Math.PI*2;
+      const pct=(count/total*100);
+      const GAP=0.016,a0=a+GAP/2,a1=a+sw-GAP/2;
+      const x1=cx+R*Math.cos(a0),y1=cy+R*Math.sin(a0);
+      const x2=cx+R*Math.cos(a1),y2=cy+R*Math.sin(a1);
+      const ix1=cx+IR*Math.cos(a0),iy1=cy+IR*Math.sin(a0);
+      const ix2=cx+IR*Math.cos(a1),iy2=cy+IR*Math.sin(a1);
+      const lg=(a1-a0)>Math.PI?1:0;
+      const col=SC[st]||'#888';
+      paths+=`<path d="M${ix1.toFixed(1)},${iy1.toFixed(1)} L${x1.toFixed(1)},${y1.toFixed(1)} A${R},${R},0,${lg},1,${x2.toFixed(1)},${y2.toFixed(1)} L${ix2.toFixed(1)},${iy2.toFixed(1)} A${IR},${IR},0,${lg},0,${ix1.toFixed(1)},${iy1.toFixed(1)} Z" fill="${col}" data-cid="${cid}" data-st="${st}" data-n="${count}" onmouseenter="ovOver(this)" onmouseleave="ovOut(this)" style="cursor:pointer;transition:opacity .15s"/>`;
+      if(pct>=5){
+        const midA=a+sw/2;
+        const lx=(cx+LR*Math.cos(midA)).toFixed(1);
+        const ly=(cy+LR*Math.sin(midA)).toFixed(1);
+        const anchor=parseFloat(lx)<cx?'end':'start';
+        txtLabels+=`<text x="${lx}" y="${(parseFloat(ly)-5).toFixed(1)}" text-anchor="${anchor}" style="font-size:12px;font-weight:700;fill:currentColor;font-family:system-ui">${st}</text>`;
+        txtLabels+=`<text x="${lx}" y="${(parseFloat(ly)+9).toFixed(1)}" text-anchor="${anchor}" style="font-size:11px;font-weight:700;fill:currentColor;opacity:0.85;font-family:system-ui">${pct.toFixed(1)}%</text>`;
+      }
+      a+=sw;
+    });
+
+    // ── Platform traffic table ─────────────────────────────────────────────
+    const td=SERP_TRAFFIC[cat]||[];
+    let tableRows='';
+    const totalTraffic=td.reduce((s,t)=>s+t.traffic,0);
+    td.forEach(t=>{
+      const pct=totalTraffic>0?(t.traffic/totalTraffic*100).toFixed(1):'0.0';
+      tableRows+=`<tr><td><a class="ov-plat-link" href="${t.url}" target="_blank" rel="noopener">${t.domain}</a></td><td>${pct}%</td></tr>`;
+    });
+    const rightCol=td.length?`
+      <div class="ov-right-col">
+        <div class="ov-sect-title">Top Job Platforms</div>
+        <table class="ov-platform-table">
+          <thead><tr><th>Platform</th><th>Traffic %</th></tr></thead>
+          <tbody>${tableRows}</tbody>
+        </table>
+      </div>`:'';
+
+    cards+=`<div class="ov-card-new" id="${cid}">
+      <div class="ov-card-header">${cat}</div>
+      <div class="ov-card-body">
+        <div class="ov-left-col">
+          <div class="ov-sect-title">Job Distribution — All Platforms</div>
+          <div class="ov-donut-outer">
+            <svg viewBox="0 0 ${S} ${S}" width="${S}" height="${S}">${paths}${txtLabels}</svg>
+            <div class="ov-center">
+              <div class="ov-cnum" data-total="${total}">${fmt(total)}</div>
+              <div class="ov-clbl">Total Jobs</div>
+              <div class="ov-cst"></div>
+            </div>
+          </div>
+        </div>
+        ${rightCol}
+      </div>
+    </div>`;
+  });
+
+  return `<div class="ov-sec">
+    <div class="ov-hdr"><span class="dot"></span><h2>Overall</h2><span class="ptotal">${fmt(grand)}</span></div>
+    <div class="ov-sub">Combined state-wise job counts — Seek, Indeed, Jobs4Physios, OTAUS, PsychXchange</div>
+    ${keyHtml}
+    <div class="ov-grid-new">${cards}</div>
+  </div>`;
+}
+
+function ovOver(el){
+  const cid=el.dataset.cid,st=el.dataset.st,n=parseInt(el.dataset.n);
+  const card=document.getElementById(cid);
+  card.querySelector('.ov-cnum').textContent=n.toLocaleString();
+  card.querySelector('.ov-clbl').style.display='none';
+  const tip=card.querySelector('.ov-cst');
+  tip.style.display='block'; tip.textContent=st; tip.style.color=el.getAttribute('fill');
+  card.querySelectorAll('path').forEach(p=>p.style.opacity=p===el?'1':'0.28');
+}
+
+function ovOut(el){
+  const cid=el.dataset.cid;
+  const card=document.getElementById(cid);
+  const total=parseInt(card.querySelector('.ov-cnum').dataset.total);
+  card.querySelector('.ov-cnum').textContent=total.toLocaleString();
+  card.querySelector('.ov-clbl').style.display='';
+  card.querySelector('.ov-cst').style.display='none';
+  card.querySelectorAll('path').forEach(p=>p.style.opacity='1');
+}
+
+function renderPlatform(p){
+  const cats = Object.keys(p.data);
+  const total = cats.reduce((s,c)=> s + p.data[c].reduce((s2,r)=>s2+r.Count,0), 0);
+
+  let html = `<div class="platform-section" id="plat-${p.key}" style="--p-color-light:${p.color};--p-color-dark:${p.colorDark}">
+    <div class="platform-hdr">
+      <span class="dot"></span>
+      <h2>${p.key}</h2>
+      <span class="ptotal">${fmt(total)}</span>
+    </div>
+    <div class="platform-sub">${p.sub}</div>`;
+
+  cats.forEach(cat=>{
+    const rows = p.data[cat];
+    const max = Math.max(...rows.map(r=>r.Count), 1);
+    html += `<div class="cat-block">
+      <div class="cat-title">${cat}</div>
+      <div class="tbl-wrap"><table><thead><tr>
+        <th class="rank">#</th>
+        <th>${p.granularity==="city" ? "City" : "State"}</th>
+        <th>Jobs</th>
+      </tr></thead><tbody>`;
+    rows.forEach((r,i)=>{
+      const pct = Math.round(r.Count/max*100);
+      const label = p.granularity==="city"
+        ? `${r.City}<small>${r.State}</small>`
+        : `${r.State}`;
+      const numClass = r.Count===0 ? "total-num zero" : "total-num";
+      html += `<tr>
+        <td class="rank">${i+1}</td>
+        <td class="place">${label}</td>
+        <td><div class="total-cell"><span class="${numClass}">${fmt(r.Count)}</span>
+          <div class="bw"><div class="bf" style="width:${pct}%;background:var(--p-color)"></div></div></div></td>
+      </tr>`;
+    });
+    html += `</tbody></table></div></div>`;
+  });
+
+  html += `</div>`;
+  return html;
+}
+
+function render(){
+  if(active==="Overall"){
+    document.getElementById("content").innerHTML = renderOverall();
+    return;
+  }
+  const p = PLATFORMS.find(x=>x.key===active);
+  document.getElementById("content").innerHTML = renderPlatform(p);
+}
+
+buildTabs();
+render();
+</script>
+</body>
+</html>
